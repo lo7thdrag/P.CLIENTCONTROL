@@ -54,13 +54,13 @@ type
     pnlINSLFWO: TPanel;
     pnlINSALWO: TPanel;
     pnlINSCDWO: TPanel;
-    pnlWASINWO: TPanel;
+    pnlWASINWO1: TPanel;
     pnlWASNTWO: TPanel;
     pnlWASATWO: TPanel;
     pnlWASLFWO: TPanel;
     pnlWASALWO: TPanel;
     pnlWASCDWO: TPanel;
-    pnlWASSUWO: TPanel;
+    pnlWASSUWO1: TPanel;
     img11: TImage;
     pnlSUWO: TPanel;
     pnlLFWO: TPanel;
@@ -77,7 +77,6 @@ type
     pnlINWO08: TPanel;
     pnlINWO09: TPanel;
     pnlINWO10: TPanel;
-    Image24: TImage;
     Label15: TLabel;
     Image23: TImage;
     pnlLantai1: TPanel;
@@ -198,10 +197,6 @@ type
     imgClose: TImage;
     img1: TImage;
     img2: TImage;
-    Image1: TImage;
-    Label41: TLabel;
-    Image34: TImage;
-    Label17: TLabel;
     Image35: TImage;
     Label18: TLabel;
     Label42: TLabel;
@@ -258,10 +253,19 @@ type
     lbl6: TLabel;
     img6: TImage;
     lbl7: TLabel;
-    img4: TImage;
-    img5: TImage;
     lbl8: TLabel;
     img7: TImage;
+    pnlWASINWO2: TPanel;
+    pnlWASSUWO2: TPanel;
+    Label2: TLabel;
+    Image3: TImage;
+    Image7: TImage;
+    Label5: TLabel;
+    Image9: TImage;
+    Label6: TLabel;
+    Image12: TImage;
+    Image1: TImage;
+    Image11: TImage;
 
     procedure FormCreate(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
