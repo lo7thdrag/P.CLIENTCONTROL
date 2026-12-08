@@ -767,8 +767,7 @@ procedure TMainForm.pnlMouseDown(Sender: TObject; Button: TMouseButton; Shift: T
 var
     p : TPoint;
 begin
-//  if ( Button = mbright ) then
-//  begin
+
     if Sender is TLabel then
     begin
       GC1.Visible := False;
@@ -801,7 +800,6 @@ begin
     GetCursorPos(p);
 
     pmPanel.Popup(p.X, p.Y);
-//  end;
 end;
 
 procedure TMainForm.RefreshClient;
