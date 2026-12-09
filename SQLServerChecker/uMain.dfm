@@ -24,7 +24,6 @@ object MainForm: TMainForm
     Align = alLeft
     BevelOuter = bvNone
     TabOrder = 0
-    ExplicitHeight = 322
     object img1: TImage
       Left = 0
       Top = 0
@@ -68142,9 +68141,6 @@ object MainForm: TMainForm
     Color = clGray
     ParentBackground = False
     TabOrder = 1
-    ExplicitLeft = 640
-    ExplicitWidth = 449
-    ExplicitHeight = 475
     object pnlTop: TPanel
       Left = 17
       Top = 9
