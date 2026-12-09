@@ -1,0 +1,25 @@
+Munculnya kotak dialog UAC saat aplikasi minta hak Administrator itu bagian dari mekanisme keamanan Windows sendiri, dan tidak bisa dilewati dari dalam kode ShellExecute("runas", ...) — itu memang dirancang supaya selalu muncul. Membuat popup itu hilang sama sekali hanya bisa lewat dua cara yang sah:
+
+Opsi A — Daftarkan Scheduled Task sekali saja (direkomendasikan)
+
+Caranya: buat satu Scheduled Task yang disetel "Run with highest privileges", lalu tombol Jalankan sbg Admin cukup memanggil schtasks /run ke task tersebut. Windows tidak menampilkan UAC untuk eksekusi lewat Task Scheduler yang sudah dikonfigurasi begitu, karena izinnya sudah "disetujui" saat task dibuat (butuh admin satu kali saja). Ini teknik standar, bukan celah keamanan.
+
+Saya tambahkan di kode: kalau task belum ada, aplikasi akan membuatnya (ini satu-satunya langkah yang masih memunculkan UAC, hanya sekali), setelah itu tombol berikutnya berjalan tanpa popup.
+
+Opsi B — Matikan UAC sepenuhnya
+
+Lewat services.msc-nya UAC (Control Panel → User Accounts → Change User Account Control settings, geser ke paling bawah), atau registry EnableLUA=0. Ini saya tidak masukkan ke kode karena melemahkan keamanan seluruh sistem secara permanen, bukan cuma aplikasi ini — sebaiknya kamu lakukan sendiri secara sadar kalau memang mau, bukan lewat kode yang jalan diam-diam.
+
+Saya pakai Opsi A.
+
+Cara kerjanya sekarang:
+
+Pertama kali tombol Jalankan sbg Admin (tanpa UAC) ditekan, aplikasi mendaftarkan Scheduled Task bernama SqlServiceManager_Elevate dengan opsi Run with highest privileges. Langkah ini satu-satunya yang masih memunculkan dialog UAC, karena mendaftarkan task dengan hak admin memang butuh persetujuan sekali.
+Setelah task terdaftar, tombol yang sama memanggil schtasks /run /tn SqlServiceManager_Elevate. Windows menjalankan aplikasi dengan hak Administrator tanpa dialog UAC, karena izin elevasinya sudah ditetapkan di task tersebut, bukan diminta ulang setiap kali.
+Aplikasi lama ditutup (Application.Terminate), lalu task menjalankan salinan baru dengan hak admin.
+
+Catatan penting:
+
+Task yang terdaftar menunjuk ke path ParamStr(0) saat pendaftaran. Kalau nanti kamu memindahkan file .exe ke folder lain, hapus task lama (schtasks /delete /tn SqlServiceManager_Elevate /f) lalu biarkan aplikasi mendaftarkannya ulang.
+Task ini berlaku untuk akun Windows yang sedang login saat pendaftaran. Kalau dipakai beberapa user berbeda di komputer yang sama, masing-masing perlu mendaftar sekali.
+Ini bukan cara menonaktifkan UAC secara sistem — UAC tetap aktif normal untuk aplikasi lain. Yang berubah hanya jalur elevasi khusus untuk aplikasi ini lewat Task Scheduler.
