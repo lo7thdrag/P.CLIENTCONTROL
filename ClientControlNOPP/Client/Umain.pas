@@ -28,6 +28,7 @@ type
     lblHeader: TLabel;
     btnClose: TImage;
     lblClearLog: TImage;
+    imgHide: TImage;
 
     procedure FormCreate(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
@@ -44,6 +45,7 @@ type
     procedure tmrCekApplicationTimer(Sender: TObject);
     procedure imgBackgroundMouseDown(Sender: TObject; Button: TMouseButton;
       Shift: TShiftState; X, Y: Integer);
+    procedure imgHideClick(Sender: TObject);
 
   private
     vSettingFile: string;
@@ -64,6 +66,8 @@ type
     procedure RestartWindows();
     procedure RunClientApp();
     procedure KillClientApp();
+    procedure KillClientAppViewer();
+    procedure KillClientAppController();
     procedure RunUpdateClient();
     procedure RunSyncMap();
     procedure PingClientApp();
@@ -184,7 +188,9 @@ begin
     end;
     doKillGC:
     begin
-      KillClientApp
+      KillClientApp;
+      KillClientAppController;
+      KillClientAppViewer;
     end;
     doKillLauncher:
     begin
@@ -291,6 +297,84 @@ begin
   end;
 end;
 
+procedure TMainForm.KillClientAppController;
+var
+  connector, killer :THandle;
+  stamped : LongBool;
+  exe : TProcessEntry32;
+  IDExe : Integer;
+  flag : Boolean;
+
+begin
+
+  connector := CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+  exe.dwSize := sizeOf(exe);
+  stamped := Process32First(connector, exe);
+
+  flag := False;
+  while stamped do
+  begin
+    stamped := Process32Next(connector, exe);
+
+    if exe.szExeFile = 'RemoteController.exe' then
+    begin
+      IDExe := exe.th32ProcessID;
+      flag := True;
+      Break
+    end;
+
+  end;
+
+  if flag then
+  begin
+    killer := OpenProcess(PROCESS_TERMINATE, False, IDExe );
+
+    if TerminateProcess(killer, 0) then
+    begin
+      LogMemo.Lines.Add('Kill ' + 'RemoteController.exe');
+    end
+  end;
+end;
+
+procedure TMainForm.KillClientAppViewer;
+var
+  connector, killer :THandle;
+  stamped : LongBool;
+  exe : TProcessEntry32;
+  IDExe : Integer;
+  flag : Boolean;
+
+begin
+
+  connector := CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+  exe.dwSize := sizeOf(exe);
+  stamped := Process32First(connector, exe);
+
+  flag := False;
+  while stamped do
+  begin
+    stamped := Process32Next(connector, exe);
+
+    if exe.szExeFile = 'RemoteViewer.exe' then
+    begin
+      IDExe := exe.th32ProcessID;
+      flag := True;
+      Break
+    end;
+
+  end;
+
+  if flag then
+  begin
+    killer := OpenProcess(PROCESS_TERMINATE, False, IDExe );
+
+    if TerminateProcess(killer, 0) then
+    begin
+      LogMemo.Lines.Add('Kill ' + 'RemoteViewer.exe');
+    end
+  end;
+end;
+
 procedure TMainForm.RunClientApp;
 begin
   if not GetApp then
@@ -390,6 +474,11 @@ begin
     {WM_SYSCOMMAND = disystem, 0 = koordinatnya}
     Perform(WM_SYSCOMMAND, SC_DRAGMOVE, 0);
   end;
+end;
+
+procedure TMainForm.imgHideClick(Sender: TObject);
+begin
+  Hide;
 end;
 
 procedure TMainForm.Timer1Timer(Sender: TObject);
