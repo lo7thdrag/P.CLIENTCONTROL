@@ -36,10 +36,11 @@ type
     btnAdmin: TButton;
     imgStart: TImage;
     btnStop1: TButton;
+    imgClose: TImage;
     img2: TImage;
     lbl1: TLabel;
     lbl2: TLabel;
-    imgClose: TImage;
+    pnl1: TPanel;
     procedure FormCreate(Sender: TObject);
     procedure btnCekClick(Sender: TObject);
     procedure btnForceClick(Sender: TObject);
@@ -228,7 +229,7 @@ begin
   if B then
   begin
     btnForce.Enabled := False;
-    imgStart.Enabled := False;
+    imgStart.Visible := False;
 //    imgStop.Enabled := False;
     Screen.Cursor := crAppStart;
   end
@@ -304,7 +305,7 @@ begin
     if not FBusy then
     begin
       btnForce.Enabled := State <> SERVICE_RUNNING;
-      imgStart.Enabled := State = SERVICE_STOPPED;
+      imgStart.Visible := State = SERVICE_STOPPED;
 //      imgStop.Enabled  := State = SERVICE_RUNNING;
     end;
   end
@@ -317,7 +318,7 @@ begin
     if not FBusy then
     begin
       btnForce.Enabled := False;
-      imgStart.Enabled := False;
+      imgStart.Visible := False;
 //      imgStop.Enabled  := False;
     end;
     Txt := Txt + ' (' + Err + ')';
