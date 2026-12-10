@@ -7,6 +7,8 @@ uses
   System.Classes, Vcl.Graphics, uLibSetting, uExecuter, Winapi.TlHelp32,
   Vcl.Controls, Vcl.Forms, Vcl.Dialogs, Vcl.StdCtrls, Vcl.ExtCtrls,
 
+  Winapi.WinSvc,
+
   uTCPServer, ShellApi, Vcl.Imaging.jpeg, Vcl.ComCtrls, System.ImageList,
   Vcl.ImgList, Vcl.Imaging.pngimage, AdvSmoothPanel, Vcl.Menus, uNetBaseSocket;
 
@@ -198,7 +200,6 @@ type
     img1: TImage;
     img2: TImage;
     Image35: TImage;
-    Label18: TLabel;
     Label42: TLabel;
     Image2: TImage;
     pnlSUWO1: TPanel;
@@ -266,6 +267,13 @@ type
     Image12: TImage;
     Image1: TImage;
     Image11: TImage;
+    img3: TImage;
+    pnlDatabaseServices: TPanel;
+    img4: TImage;
+    img5: TImage;
+    img9: TImage;
+    img8: TImage;
+    img10: TImage;
 
     procedure FormCreate(Sender: TObject);
     procedure FormDestroy(Sender: TObject);
@@ -293,6 +301,7 @@ type
     procedure Timer1Timer(Sender: TObject);
     procedure imgLt1Click(Sender: TObject);
     procedure imgLt2Click(Sender: TObject);
+    procedure img5Click(Sender: TObject);
 //    procedure pnlCub_04_05Click(Sender: TObject);
 
   private
@@ -303,7 +312,13 @@ type
     FAppGame : TAppExecute;
     FAppGame2 : TAppExecute;
 
+    FState: DWORD;
+    FFound: Boolean;
+
+    FDatabaseServices : Boolean;
+
     function GetApp(appName : String): Boolean;
+    function  QueryInfo(out State, StartType: DWORD; out Err: string): Boolean;
 
     procedure Client_Connect(const S: string);
     procedure Client_Disconnect(const S: string);
@@ -317,6 +332,8 @@ type
 //    procedure UpdateDisconnectState(const S: string);
 
 //    procedure LoadConsoleList;
+
+    procedure GetStatusDatabaseServices(Manual: Boolean);
 
     procedure Server_Log(const S: string);
 
@@ -338,6 +355,24 @@ implementation
 
 uses
   UNetData;
+
+function GetStartTypeOf(hSvc: SC_HANDLE): DWORD;
+var
+  Needed: DWORD;
+  Buf: PQueryServiceConfig;
+begin
+  Result := $FFFFFFFF;
+  Needed := 0;
+  QueryServiceConfig(hSvc, nil, 0, Needed);
+  if Needed = 0 then Exit;
+  GetMem(Buf, Needed);
+  try
+    if QueryServiceConfig(hSvc, Buf, Needed, Needed) then
+      Result := Buf^.dwStartType;
+  finally
+    FreeMem(Buf);
+  end;
+end;
 
 {$REGION ' Form Section '}
 
@@ -377,6 +412,7 @@ begin
   end;
 
   UpdateConsoleState;
+  GetStatusDatabaseServices(False);
 end;
 
 {$ENDREGION}
@@ -385,6 +421,12 @@ end;
 
 procedure TMainForm.btnRunClick(Sender: TObject);
 begin
+  if not FDatabaseServices then
+  begin
+    ShowMessage('Services database belum siap');
+    Exit;
+  end;
+
   {$REGION ' Session Server '}
   if not GetApp(vNetSetting.Sessionapp) then
   begin
@@ -392,7 +434,7 @@ begin
     FAppGame.Executes;
   end
   else
-    ShowMessage('Can not Run, double load Session Server');
+    ShowMessage('Perintah Ganda, Sim Server berjalan ');
   {$ENDREGION}
 end;
 
@@ -406,7 +448,7 @@ begin
   begin
     if not GetApp(vNetSetting.sessionapp) then
     begin
-      ShowMessage('Session Server is not running, run session server first');
+      ShowMessage('Sim Server belum dijalankan, Pastikan Sim Server sudah dijalankan');
       Exit;
     end
   end;
@@ -435,7 +477,7 @@ begin
   begin
     if not GetApp(vNetSetting.sessionapp) then
     begin
-      ShowMessage('Session Server is not running, run session server first');
+      ShowMessage('Sim Server belum dijalankan, Pastikan Sim Server sudah dijalankan ');
       Exit;
     end
   end;
@@ -650,11 +692,42 @@ end;
 procedure TMainForm.tmrCekAplicationTimer(Sender: TObject);
 begin
   UpdateServerState;
+  GetStatusDatabaseServices(False);
 end;
 
 procedure TMainForm.GetPacketTimerTimer(Sender: TObject);
 begin
   server.getPacket;
+end;
+
+procedure TMainForm.GetStatusDatabaseServices(Manual: Boolean);
+var
+  State, StartType: DWORD;
+  Err, Txt: string;
+begin
+
+  FFound := QueryInfo(State, StartType, Err);
+  if FFound then
+  begin
+    FState := State;
+    case State of
+      SERVICE_RUNNING :
+      begin
+        pnlDatabaseServices.Color := clLime;
+        pnlDatabaseServices.Font.Color := clBlack;
+        FDatabaseServices := True;
+      end;
+      SERVICE_STOPPED :
+      begin
+        pnlDatabaseServices.Color := clRed;
+        pnlDatabaseServices.Font.Color := clWhite;
+        FDatabaseServices := False;
+      end
+
+    else
+      pnlDatabaseServices.Color := clRed;
+    end;
+  end;
 end;
 
 procedure TMainForm.imgLt1Click(Sender: TObject);
@@ -704,6 +777,12 @@ begin
   begin
     Maintenance1.Visible := not Maintenance1.Visible
   end;
+end;
+
+procedure TMainForm.img5Click(Sender: TObject);
+begin
+  FAppGame.FExecFname := 'SqlServiceChecker.exe';
+  FAppGame.Executes;
 end;
 
 procedure TMainForm.imgBackgroundMouseDown(Sender: TObject;
@@ -800,6 +879,45 @@ begin
     GetCursorPos(p);
 
     pmPanel.Popup(p.X, p.Y);
+end;
+
+function TMainForm.QueryInfo(out State, StartType: DWORD; out Err: string): Boolean;
+var
+  hSCM, hSvc: SC_HANDLE;
+  Status: TServiceStatus;
+begin
+  Result := False;
+  State := 0;
+  StartType := $FFFFFFFF;
+  Err := '';
+  hSCM := OpenSCManager(nil, nil, SC_MANAGER_CONNECT);
+  if hSCM = 0 then
+  begin
+    Err := SysErrorMessage(GetLastError);
+    Exit;
+  end;
+  try
+    hSvc := OpenService(hSCM, PChar(Trim('MSSQLSERVER')),SERVICE_QUERY_STATUS or SERVICE_QUERY_CONFIG);
+    if hSvc = 0 then
+    begin
+      Err := SysErrorMessage(GetLastError);
+      Exit;
+    end;
+    try
+      if QueryServiceStatus(hSvc, Status) then
+      begin
+        State := Status.dwCurrentState;
+        StartType := GetStartTypeOf(hSvc);
+        Result := True;
+      end
+      else
+        Err := SysErrorMessage(GetLastError);
+    finally
+      CloseServiceHandle(hSvc);
+    end;
+  finally
+    CloseServiceHandle(hSCM);
+  end;
 end;
 
 procedure TMainForm.RefreshClient;

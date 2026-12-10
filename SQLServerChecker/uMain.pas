@@ -35,8 +35,11 @@ type
     lblAdmin: TLabel;
     btnAdmin: TButton;
     imgStart: TImage;
-    imgStop: TImage;
     btnStop1: TButton;
+    img2: TImage;
+    lbl1: TLabel;
+    lbl2: TLabel;
+    imgClose: TImage;
     procedure FormCreate(Sender: TObject);
     procedure btnCekClick(Sender: TObject);
     procedure btnForceClick(Sender: TObject);
@@ -51,6 +54,9 @@ type
     procedure tmrRefreshTimer(Sender: TObject);
     procedure imgStartClick(Sender: TObject);
     procedure imgStopClick(Sender: TObject);
+    procedure img1MouseDown(Sender: TObject; Button: TMouseButton;
+      Shift: TShiftState; X, Y: Integer);
+    procedure imgCloseClick(Sender: TObject);
 
   private
     FLastText: string;
@@ -59,6 +65,8 @@ type
     FBusy: Boolean;
     FFail: Integer;
     FIsAdmin: Boolean;
+    FMinimize : Boolean;
+
     procedure Log(const Msg: string);
     procedure SetStatus(const Text: string; AColor: TColor);
     procedure SetBusy(B: Boolean);
@@ -151,7 +159,35 @@ begin
     btnAdmin.Visible := True;
   end;
 
+  FMinimize := True;
+  Width := 261;
+  Height := 288;
+
   RefreshStatus(True);
+end;
+
+procedure TMainForm.img1MouseDown(Sender: TObject; Button: TMouseButton; Shift: TShiftState; X, Y: Integer);
+begin
+  if ( Button = mbright ) then
+  begin
+    if FMinimize then
+    begin
+      FMinimize := False;
+      Width := 718;
+      Height := 426;
+    end
+    else
+    begin
+      FMinimize := True;
+      Width := 261;
+      Height := 288;
+    end;
+  end;
+end;
+
+procedure TMainForm.imgCloseClick(Sender: TObject);
+begin
+  Close;
 end;
 
 procedure TMainForm.imgStartClick(Sender: TObject);
@@ -193,7 +229,7 @@ begin
   begin
     btnForce.Enabled := False;
     imgStart.Enabled := False;
-    imgStop.Enabled := False;
+//    imgStop.Enabled := False;
     Screen.Cursor := crAppStart;
   end
   else
@@ -259,17 +295,17 @@ begin
     FState := State;
     Txt := StateToText(State);
     case State of
-      SERVICE_RUNNING: SetStatus(BULLET + ' ' + Txt, $0050C050);   // hijau
-      SERVICE_STOPPED: SetStatus(BULLET + ' ' + Txt, $005050E0);   // merah
+      SERVICE_RUNNING: SetStatus(Txt, clLime);   // hijau
+      SERVICE_STOPPED: SetStatus(Txt, clRed);   // merah
     else
-      SetStatus(BULLET + ' ' + Txt, $0040B0F0);                    // oranye
+      SetStatus(Txt, $0040B0F0);                    // oranye
     end;
     lblStartup.Caption := StartTypeToText(StartType);
     if not FBusy then
     begin
       btnForce.Enabled := State <> SERVICE_RUNNING;
       imgStart.Enabled := State = SERVICE_STOPPED;
-      imgStop.Enabled  := State = SERVICE_RUNNING;
+//      imgStop.Enabled  := State = SERVICE_RUNNING;
     end;
   end
   else
@@ -282,7 +318,7 @@ begin
     begin
       btnForce.Enabled := False;
       imgStart.Enabled := False;
-      imgStop.Enabled  := False;
+//      imgStop.Enabled  := False;
     end;
     Txt := Txt + ' (' + Err + ')';
   end;
