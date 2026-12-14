@@ -68,6 +68,7 @@ type
     procedure KillClientApp();
     procedure KillClientAppViewer();
     procedure KillClientAppController();
+    procedure KillClientAppRemoteServer();
     procedure RunUpdateClient();
     procedure RunSyncMap();
     procedure PingClientApp();
@@ -332,6 +333,45 @@ begin
     if TerminateProcess(killer, 0) then
     begin
       LogMemo.Lines.Add('Kill ' + 'RemoteController.exe');
+    end
+  end;
+end;
+
+procedure TMainForm.KillClientAppRemoteServer;
+var
+  connector, killer :THandle;
+  stamped : LongBool;
+  exe : TProcessEntry32;
+  IDExe : Integer;
+  flag : Boolean;
+
+begin
+
+  connector := CreateToolhelp32Snapshot(TH32CS_SNAPPROCESS, 0);
+  exe.dwSize := sizeOf(exe);
+  stamped := Process32First(connector, exe);
+
+  flag := False;
+  while stamped do
+  begin
+    stamped := Process32Next(connector, exe);
+
+    if exe.szExeFile = 'RemoteServer.exe' then
+    begin
+      IDExe := exe.th32ProcessID;
+      flag := True;
+      Break
+    end;
+
+  end;
+
+  if flag then
+  begin
+    killer := OpenProcess(PROCESS_TERMINATE, False, IDExe );
+
+    if TerminateProcess(killer, 0) then
+    begin
+      LogMemo.Lines.Add('Kill ' + 'RemoteViewer.exe');
     end
   end;
 end;
